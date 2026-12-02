@@ -665,7 +665,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-r]")
 /* ===== 每个关卡页面的「重置关卡」按钮：重置全部关卡到初始状态 ===== */
 (function(){
 $("fin").insertAdjacentHTML("afterend","<button class='btn gh t' id=lr>↺ 重置关卡|↺ Reset levels|↺ 단계 초기화</button>");
-$("lr").onclick=function(){window.resetAll&&resetAll()};
+$("lr").onclick=function(){doReset()};
 var _d=window.doReset;
 window.doReset=function(){_d();$("hint").innerHTML="<b>—</b>";$("st").textContent=""};
 applyLang();
