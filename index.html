@@ -423,7 +423,7 @@ function lvOf(q){return q.c==5?5:q.st+1}
 function path(){var a=[];LV.forEach(function(q,i){if(!isCu(q))a.push(i)});return a.sort(function(x,y){return lvOf(LV[x])-lvOf(LV[y])||LV[x].o-LV[y].o})}
 function pass1(x){return!x.d&&x.v>=TG&&(x.ok===undefined||x.ok)}
 function passes(i){return D.s.some(function(x){return x.l==i&&pass1(x)})}
-function unl(i){if(isCu(LV[i]))return true;var p=path(),k=p.indexOf(i);return k<=0||passes(p[k-1])||k<=(D.pl||0)||(D.ul||[]).indexOf(i)>-1}
+function unl(i){if(isCu(LV[i]))return true;var p=path(),k=p.indexOf(i);return k<=0||passes(p[k-1])||k<=(D.pl||0)}
 function front(){var p=path();for(var k=Math.min(D.pl||0,p.length-1);k<p.length;k++)if(!passes(p[k]))return p[k];return p[p.length-1]}
 function nextP(){var p=path(),k=p.indexOf(cur);return k>=0&&k<p.length-1&&unl(p[k+1])?p[k+1]:null}
 function stars(i){var s=0;D.s.forEach(function(x){if(x.l==i&&!x.d&&(x.st||0)>s)s=x.st});return s}
@@ -528,7 +528,7 @@ var _rx3=rxCalc;rxCalc=function(){var r=_rx3(),p=LP.path(),k=p.indexOf(cur),s=re
 hi=s.length==2&&s.every(function(x){return x.v>=85&&(x.ok===undefined||x.ok)}),lo=s.length==2&&s.every(function(x){return x.v<60});
 r.up=hi;r.dn=lo&&!hi;r.tol=D.tm||(r.up?.45:r.dn?.8:.6);r.dose=r.up?2:r.dn?0:1;
 if(r.dn)r.l=k>0?p[k-1]:cur;else if(hi||LP.passes(cur)){var f=LP.front();r.l=LP.unl(f)?f:cur}else r.l=cur;return r};
-function mapExtra(){var h="<p class=mut>"+L("自适应：连续 2 次 ≥85 分自动进阶；连续 2 次 <60 分退回复习关卡。|Adaptive: two sessions ≥85 in a row level up; two <60 send you back to review.|적응형: 연속 2회 85점 이상이면 승급, 60점 미만이면 복습 단계로 이동.")+"</p><div class='chips pv'><button data-e=mo class='"+(mop?"on":"")+"'>"+L("家长 / 老师：手动调整难度|Parent / teacher: adjust difficulty|보호자·교사: 난이도 조정")+"</button><button data-e=rst>"+L("重置全部关卡|Reset all levels|전체 단계 초기화")+"</button></div>";
+function mapExtra(){var h="<p class=mut>"+L("自适应：连续 2 次 ≥85 分自动进阶；连续 2 次 <60 分退回复习关卡。|Adaptive: two sessions ≥85 in a row level up; two <60 send you back to review.|적응형: 연속 2회 85점 이상이면 승급, 60점 미만이면 복습 단계로 이동.")+"</p><div class='chips pv'><button data-e=mo class='"+(mop?"on":"")+"'>"+L("家长 / 老师：手动调整难度|Parent / teacher: adjust difficulty|보호자·교사: 난이도 조정")+"</button><button data-e=rst>"+L("重置关卡|Reset levels|단계 초기화")+"</button></div>";
 if(mop)h+="<div class='gm pv'><div class=chips><button data-e=dn>"+L("◀ 降一关|◀ Level down|◀ 한 단계 낮춤")+"</button><button data-e=up>"+L("升一关 ▶（越级解锁）|Level up ▶ (unlock)|한 단계 높임 ▶ (해제)")+"</button></div><div class=chips>"+[[.8,"较宽松|Easier|완화"],[.6,"标准|Standard|표준"],[.45,"较严格|Stricter|엄격"]].map(function(t){return"<button data-e=tol data-v="+t[0]+" class='"+(D.tm==t[0]?"on":"")+"'>"+L(t[1])+"</button>"}).join("")+"<button data-e=tauto class='"+(D.tm?"":"on")+"'>"+L("自动|Auto|자동")+"</button></div></div>";
 $("map").insertAdjacentHTML("beforeend",h)}
 /* ---------- 3. AI 分项反馈：准确度 / 清晰度 / 流利度 / 节奏 + 错误类型 ---------- */
@@ -651,9 +651,9 @@ setInterval(upd,300);upd();
 /* ===== 重置关卡 ===== */
 (function(){
 var LP=window.LP;
-window.resetAll=function(){$("pop").innerHTML="<div class=pb><div style='font-size:30px'>↺</div><h3 style='margin:6px 0;color:#d6338a'>"+L("重置全部关卡|Reset all levels|전체 단계 초기화")+"</h3><p>"+L("所有关卡将恢复为未解锁，分数、星星和积分清零，回到初始训练页面。确定重置吗？|All levels will be locked again and scores, stars and points cleared. Reset now?|모든 단계가 잠기고 점수·별·포인트가 초기화됩니다. 초기화할까요?")+"</p><button class='btn' data-r=y>"+L("确定重置|Reset|초기화")+"</button><button class='btn gh' data-r=n>"+L("取消|Cancel|취소")+"</button></div>";$("pop").style.display="flex"};
+window.resetAll=function(){$("pop").innerHTML="<div class=pb><div style='font-size:30px'>↺</div><h3 style='margin:6px 0;color:#d6338a'>"+L("重置关卡|Reset levels|단계 초기화")+"</h3><p>"+L("所有关卡将恢复为未解锁，分数、星星和积分清零，回到初始训练页面。确定重置吗？|All levels will be locked again and scores, stars and points cleared. Reset now?|모든 단계가 잠기고 점수·별·포인트가 초기화됩니다. 초기화할까요?")+"</p><button class='btn' data-r=y>"+L("确定重置|Reset|초기화")+"</button><button class='btn gh' data-r=n>"+L("取消|Cancel|취소")+"</button></div>";$("pop").style.display="flex"};
 window.doReset=function(){demoStop();stopSpeech();
-D.s=[{v:48,l:4,d:1},{v:55,l:4,d:1},{v:58,l:4,d:1},{v:66,l:4,d:1},{v:70,l:4,d:1}];D.gm={p:0,s:0,h:[]};D.pl=0;D.ul=[];D.ma={os:0,ob:0,wn:0,ww:0};D.er={om:0,su:0,di:0};D.dm=null;D.qa=null;D.qb=[0,0,0,0];D.a=null;D.tm=null;D.tol=.6;D.dose=1;
+D.s=[{v:48,l:4,d:1},{v:55,l:4,d:1},{v:58,l:4,d:1},{v:66,l:4,d:1},{v:70,l:4,d:1}];D.gm={p:0,s:0,h:[]};D.pl=0;D.ma={os:0,ob:0,wn:0,ww:0};D.er={om:0,su:0,di:0};D.dm=null;D.qa=null;D.qb=[0,0,0,0];D.a=null;D.tm=null;D.tol=.6;D.dose=1;
 for(var i=0;i<6;i++)delete window["_q"+i];
 LP.reset();LP.mapLv(1);window.ext3Reset&&ext3Reset();
 cur=LP.front();D.cur=cur;si=0;resetSess();E={h:0,n:0,s:0,u:0};sm=0;$("sc").textContent="0";
@@ -662,35 +662,12 @@ save();$("pop").style.display="none";asmt();refresh();ck();toast("↺ "+L("已�
 document.addEventListener("click",function(e){var b=e.target.closest("[data-r]");if(!b)return;if(b.dataset.r=="y")doReset();else $("pop").style.display="none"});
 })();
 </script><script>
-/* ===== 重置关卡（只重置当前这一关，不影响其他关卡） ===== */
+/* ===== 每个关卡页面的「重置关卡」按钮：重置全部关卡到初始状态 ===== */
 (function(){
-var LP=window.LP;
-function sess(i){return D.s.filter(function(x){return x.l==i&&!x.d})}
-function loss(i){var a=sess(i),p=0,s=0;a.forEach(function(x){var xp=x.p||0,st=x.st||0;p+=xp;s+=st;if(xp-(x.v||0)-st*10>=30)s+=1});return{n:a.length,p:p,s:s}}
-$("fin").insertAdjacentHTML("afterend","<button class='btn gh t' id=lr>↺ 重置关卡|↺ Reset level|↺ 단계 초기화</button>");
-function ask(){var l=loss(cur),n=l.n,msg=n?
-L("将清空本关 "+n+" 次得分记录，并扣除对应奖励（⭐"+l.s+"，"+l.p+" 积分），回到本关最开始的训练状态。其他关卡不受影响。|This clears "+n+" score record(s) of this level, removes its rewards (⭐"+l.s+", "+l.p+" pts) and returns to the start of the level. Other levels are not affected.|이 단계의 점수 기록 "+n+"회와 보상(⭐"+l.s+", "+l.p+"점)을 지우고 처음 상태로 돌아갑니다. 다른 단계는 영향받지 않아요."):
-L("本关还没有得分记录，将只重置当前训练进度。其他关卡不受影响。|No score records on this level yet; only the current session will be reset. Other levels are not affected.|이 단계에는 점수 기록이 없어 현재 훈련만 초기화합니다. 다른 단계는 영향받지 않아요.");
-$("pop").innerHTML="<div class=pb><div style='font-size:30px'>↺</div><h3 style='margin:6px 0;color:#d6338a'>"+L("重置关卡|Reset this level|이 단계 초기화")+"</h3><p><b>"+L(LV[cur].n)+"</b></p><p>"+msg+"</p><button class='btn' data-lr=y>"+L("确定重置|Reset|초기화")+"</button><button class='btn gh' data-lr=n>"+L("取消|Cancel|취소")+"</button></div>";
-$("pop").style.display="flex"}
-function doIt(){var i=cur,nm=LV[i].n,p=LP.path(),was=p.map(function(j){return LP.unl(j)}),l=loss(i);
-demoStop();stopSpeech();
-/* 1. 清空本关得分记录，并扣除本关奖励（星星 / 积分 / 奖励记录 / 错误类型统计） */
-D.s.forEach(function(x){if(x.l==i&&!x.d&&x.er&&D.er)x.er.forEach(function(e){if(D.er[e.t]>0)D.er[e.t]--})});
-D.s=D.s.filter(function(x){return!(x.l==i&&!x.d)});
-if(!D.s.length)D.s=[{v:48,l:4,d:1},{v:55,l:4,d:1},{v:58,l:4,d:1},{v:66,l:4,d:1},{v:70,l:4,d:1}];
-D.gm.p=Math.max(0,D.gm.p-l.p);D.gm.s=Math.max(0,D.gm.s-l.s);D.gm.h=D.gm.h.filter(function(h){return h.n!==nm});
-/* 2. 其他关卡的解锁状态保持不变 */
-if(!D.ul)D.ul=[];p.forEach(function(j,k){if(was[k]&&!LP.unl(j)&&D.ul.indexOf(j)<0)D.ul.push(j)});
-/* 3. 回到本关最开始的训练状态（仍停留在本关，不退回首页） */
-LP.reset();window.ext3Reset&&ext3Reset();
-si=0;resetSess();E={h:0,n:0,s:0,u:0};sm=0;hold=0;fdone=false;
-$("sc").textContent="0";$("hint").innerHTML="<b>—</b>";$("st").textContent="";
-D.cur=cur;save();$("pop").style.display="none";refresh();
-var rb=$("rp");if(rb&&rb.dataset.on){var b=document.querySelector("[data-x=rp]");b&&b.click()}
-flash($("trn"));toast("↺ "+L("已重置本关：|Level reset: |이 단계 초기화: ")+L(nm)+" · "+L("其他关卡不受影响|other levels untouched|다른 단계는 그대로"))}
-$("lr").onclick=ask;
-document.addEventListener("click",function(e){var b=e.target.closest("[data-lr]");if(!b)return;if(b.dataset.lr=="y")doIt();else $("pop").style.display="none"});
+$("fin").insertAdjacentHTML("afterend","<button class='btn gh t' id=lr>↺ 重置关卡|↺ Reset levels|↺ 단계 초기화</button>");
+$("lr").onclick=function(){window.resetAll&&resetAll()};
+var _d=window.doReset;
+window.doReset=function(){_d();$("hint").innerHTML="<b>—</b>";$("st").textContent=""};
 applyLang();
 })();
 </script>
