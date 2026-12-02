@@ -274,12 +274,12 @@ var lift=((p[13].y+p[14].y)/2-(p[61].y+p[291].y)/2)*H/fw,brow=((p[159].y-p[105].
 if(m.o>.12&&brow>.13){e="u";$("em").textContent="😮 "+L("惊讶|Surprised|놀람|")}else if(lift>.015||m.w>.44){e="h";$("em").textContent="😊 "+L("开心|Happy|기쁨|")}else if(lift<-.01){e="s";$("em").textContent="😟 "+L("低落/受挫|Down/frustrated|저조/좌절|")}else{e="n";$("em").textContent="🙂 "+L("平静|Calm|평온|")}
 E[e]++;var T=curStep(),er=(Math.abs(m.o-T.o)/Math.max(T.o,.05)+Math.abs(m.w-T.w)/T.w)/2,s=Math.max(0,Math.round(100*(1-er/D.tol)));if(ml<.02&&LV[cur].k!="oral")s=Math.round(s*.6);if(window.easeS)s=easeS(s,er);
 sm=sm*.8+s*.2;$("sc").textContent=Math.round(sm);
-if(!demoing&&!window.qyHold){sum+=sm;cnt++;if(sm>=60){hold++;if(hold>=6){hold=0;adv()}}else hold=Math.max(0,hold-1)}
+if(!demoing&&!window.qyHold){sum+=sm;cnt++;window.qyPush&&qyPush(sm);if(sm>=60){hold++;if(hold>=6){hold=0;adv()}}else hold=Math.max(0,hold-1)}
 window.fbTick&&fbTick();$("hint").innerHTML="<b>"+(sm>=60?L("很棒！保持住|Great! Hold it|잘했어요! 유지"):m.o<T.o-.03?L("嘴巴再张大一点|Open wider|입을 더 크게"):m.o>T.o+.04?L("嘴巴小一点|Open less|입을 조금 작게"):m.w<T.w-.04?L("嘴角再向两边拉|Widen lips|입꼬리를 옆으로"):m.w>T.w+.04?L("嘴唇再收圆一点|Round lips|입술을 더 동그랗게"):L("很棒！保持住|Great! Hold it|잘했어요! 유지"))+"</b>";
 window.qyHint&&qyHint();$("st").textContent=L("张口 |Open |벌림 ")+m.o.toFixed(3)+" · "+L("宽度 |Width |너비 ")+m.w.toFixed(3)+" · "+L("发声 |Voice |발성 ")+(ml>.02?"✔":"–")}
 /* ================= 完成训练 / 自动升降级 ================= */
 $("fin").onclick=function(){if(!cnt){toast(L("请先开启摄像头并完成口型练习|Start the camera and practice first|카메라를 켜고 먼저 연습하세요"));return}
-var v=Math.round(sum/cnt),tot=E.h+E.n+E.s+E.u,low=tot>30&&E.s/tot>.3;D.s.push({v:v,l:cur,t:Date.now(),m:low?1:0,ok:fdone?1:0});if(D.s.length>40)D.s.splice(0,D.s.length-40);
+var v=Math.round(window.qyScore?qyScore():sum/cnt),tot=E.h+E.n+E.s+E.u,low=tot>30&&E.s/tot>.3;D.s.push({v:v,l:cur,t:Date.now(),m:low?1:0,ok:fdone?1:0});if(D.s.length>40)D.s.splice(0,D.s.length-40);
 resetSess();E={h:0,n:0,s:0,u:0};si=0;var r=rxCalc();D.tol=r.tol;D.dose=r.dose;var msg="✅ "+L("已记录得分 |Score saved: |점수 저장: ")+v;
 if(r.l!=cur&&(r.up||r.dn)){cur=r.l;D.cur=cur;msg+=" · "+(r.up?L("表现稳定，已自动升级|stable — leveled up|안정적 — 자동 승급"):L("成绩偏低，已自动降低难度|low — level eased|낮음 — 난이도 하향"))+"："+L(LV[cur].n)}
 else if(r.dn)msg+=" · "+L("成绩偏低，已放宽难度容差|low — tolerance eased|낮음 — 허용치 완화");else if(r.up)msg+=" · "+L("表现稳定，已提高难度要求|stable — stricter scoring|안정적 — 기준 강화");
@@ -682,6 +682,11 @@ applyLang();
 (function(){
 var LP=window.LP,pending=false,camT=0;
 window.qyHold=false; /* 弹窗期间冻结计分，避免得分被后续帧改动 */
+/* 得分 = 整轮平均 与 最近约 1 秒（30 帧）滑动平均 的较高者：热身阶段的低分不再拖累达标 */
+var RB=[],BEST=0;
+window.qyPush=function(v){RB.push(v);if(RB.length>30)RB.shift();if(RB.length==30){var a=0;for(var i=0;i<30;i++)a+=RB[i];a/=30;if(a>BEST)BEST=a}};
+window.qyScore=function(){var a=cnt?sum/cnt:0;return Math.max(a,BEST)};
+var _rs2=resetSess;resetSess=function(){_rs2();RB=[];BEST=0};
 
 /* 达标弹窗：达标啦！是否进入下一关？  进入下一关 / 再练习一次 */
 window.popOK=function(){
@@ -699,15 +704,15 @@ setInterval(function(){
   var open=$("pop").style.display=="flex";
   if(window.qyHold&&!pending&&!open){window.qyHold=false}
   if(window.qyHold||pending||open||demoing||!run)return;
-  if(!(cnt>0&&fdone&&Math.round(sum/cnt)>=(window.TG||70)))return;
+  if(!(cnt>0&&fdone&&Math.round(qyScore())>=(window.TG||70)))return;
   pending=true;window.qyHold=true;
   setTimeout(function(){
     var n0=D.s.length;
     try{$("fin").onclick()}catch(e){}
     pending=false;
     if(D.s.length===n0&&$("pop").style.display!="flex")window.qyHold=false
-  },500)
-},300);
+  },250)
+},150);
 
 /* 再练习一次：重置本轮计分，留在当前关卡 */
 document.addEventListener("click",function(e){
