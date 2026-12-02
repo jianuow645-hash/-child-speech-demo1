@@ -269,7 +269,7 @@ var lift=((p[13].y+p[14].y)/2-(p[61].y+p[291].y)/2)*H/fw,brow=((p[159].y-p[105].
 if(m.o>.12&&brow>.13){e="u";$("em").textContent="😮 "+L("惊讶|Surprised|놀람|")}else if(lift>.015||m.w>.44){e="h";$("em").textContent="😊 "+L("开心|Happy|기쁨|")}else if(lift<-.01){e="s";$("em").textContent="😟 "+L("低落/受挫|Down/frustrated|저조/좌절|")}else{e="n";$("em").textContent="🙂 "+L("平静|Calm|평온|")}
 E[e]++;var T=curStep(),er=(Math.abs(m.o-T.o)/Math.max(T.o,.05)+Math.abs(m.w-T.w)/T.w)/2,s=Math.max(0,Math.round(100*(1-er/D.tol)));if(ml<.02&&LV[cur].k!="oral")s=Math.round(s*.6);if(window.easeS)s=easeS(s,er);
 sm=sm*.8+s*.2;$("sc").textContent=Math.round(sm);
-if(!demoing){sum+=sm;cnt++;if(sm>=60){hold++;if(hold>=6){hold=0;adv()}}else hold=Math.max(0,hold-1)}
+if(!demoing&&!window.qyHold){sum+=sm;cnt++;if(sm>=60){hold++;if(hold>=6){hold=0;adv()}}else hold=Math.max(0,hold-1)}
 window.fbTick&&fbTick();$("hint").innerHTML="<b>"+(sm>=60?L("很棒！保持住|Great! Hold it|잘했어요! 유지"):m.o<T.o-.03?L("嘴巴再张大一点|Open wider|입을 더 크게"):m.o>T.o+.04?L("嘴巴小一点|Open less|입을 조금 작게"):m.w<T.w-.04?L("嘴角再向两边拉|Widen lips|입꼬리를 옆으로"):m.w>T.w+.04?L("嘴唇再收圆一点|Round lips|입술을 더 동그랗게"):L("很棒！保持住|Great! Hold it|잘했어요! 유지"))+"</b>";
 $("st").textContent=L("张口 |Open |벌림 ")+m.o.toFixed(3)+" · "+L("宽度 |Width |너비 ")+m.w.toFixed(3)+" · "+L("发声 |Voice |발성 ")+(ml>.02?"✔":"–")}
 /* ================= 完成训练 / 自动升降级 ================= */
@@ -414,7 +414,7 @@ applyLang();
 <script>
 /* ===== 闯关系统：Lv.1–Lv.5 分级 / 解锁 / 标准流程 / 关卡历史 ===== */
 (function(){
-var TG=70,LN=["单音|Single sound|단음","音节|Syllable|음절","双字词|Two-character words|두 글자 단어","短句 / 连贯表达|Sentences / connected speech|짧은 문장 / 연결 표현","双字词 + 连贯动作 / 情景|Words + connected moves / scenes|단어 + 연결 동작 / 상황"];
+var TG=window.TG=70,LN=["单音|Single sound|단음","音节|Syllable|음절","双字词|Two-character words|두 글자 단어","短句 / 连贯表达|Sentences / connected speech|짧은 문장 / 연결 표현","双字词 + 连贯动作 / 情景|Words + connected moves / scenes|단어 + 연결 동작 / 상황"];
 LV.forEach(function(q,i){q.o=i});
 var ib=-1;LV.forEach(function(q,i){if(q.n.indexOf("爸 /b/")==0)ib=i});
 LV.forEach(function(q){if(q.n.indexOf("怕 /p/")==0)q.o=ib+.5;if(q.n.indexOf("发 /f/")==0)q.o=ib+.6});
@@ -536,7 +536,7 @@ function resetM(){M3={n:0,sa:0,ss:0,sq:0,cn:0,v:0,gaps:0,tSil:0,sil:false,drop:0
 var _rs=resetSess;resetSess=function(){_rs();resetM()};
 var _fa=window.fbAdv;window.fbAdv=function(){M3.adv.push(Date.now());_fa&&_fa()};
 var _ft=window.fbTick;window.fbTick=function(){_ft&&_ft();sample()};
-function sample(){if(demoing||!run)return;var now=Date.now(),s=sm,vo=ml>.02;M3.n++;M3.sa+=s;if(s>=30){M3.ss+=s;M3.sq+=s*s;M3.cn++}
+function sample(){if(demoing||!run||window.qyHold)return;var now=Date.now(),s=sm,vo=ml>.02;M3.n++;M3.sa+=s;if(s>=30){M3.ss+=s;M3.sq+=s*s;M3.cn++}
 if(vo){M3.v++;if(M3.sil&&now-M3.tSil>300)M3.gaps++;M3.sil=false}else if(!M3.sil){M3.sil=true;M3.tSil=now}
 if(s>=60)M3.hi=true;else if(M3.hi&&s<35){M3.drop++;M3.hi=false}
 var k=M3.steps[si]||(M3.steps[si]={f:0,v:0,s:0,o:0,w:0});k.f++;k.v+=vo?1:0;k.s+=s;k.o+=m.o;k.w+=m.w;
@@ -669,6 +669,59 @@ $("lr").onclick=function(){doReset()};
 var _d=window.doReset;
 window.doReset=function(){_d();$("hint").innerHTML="<b>—</b>";$("st").textContent=""};
 applyLang();
+})();
+</script>
+<script>
+/* ===== 新增：①达标自动弹窗（无需点「完成本次训练」） ②进入下一关自动开启摄像头 ===== */
+(function(){
+var LP=window.LP,pending=false,camT=0;
+window.qyHold=false; /* 弹窗期间冻结计分，避免得分被后续帧改动 */
+
+/* 达标弹窗：达标啦！是否进入下一关？  进入下一关 / 再练习一次 */
+window.popOK=function(){
+  window.qyHold=true;
+  var n=LP.nextP(),
+  h="<div class=pb><div style='font-size:34px'>🎉</div><h3 style='margin:6px 0;color:#0a9a96'>"+L("达标啦！|Target reached!|달성했어요!")+"</h3>";
+  if(!D.fo)speak(L("达标啦|Target reached|목표 달성"),{rate:.85});
+  if(n!=null)h+="<p>"+L("是否进入下一关？|Go to the next level?|다음 단계로 갈까요?")+"<br><small>"+L(LV[n].n)+"</small></p><button class='btn tf' data-p=y>"+L("进入下一关|Next level|다음 단계로")+"</button><button class='btn gh' data-p=n>"+L("再练习一次|Practice again|한 번 더 연습")+"</button>";
+  else h+="<p>"+L("已是最后一关。|This is the last level.|마지막 단계예요.")+"</p><button class='btn tf' data-p=n>"+L("再练习一次|Practice again|한 번 더 연습")+"</button>";
+  $("pop").innerHTML=h+"</div>";$("pop").style.display="flex"
+};
+
+/* 自动检测：全部口型完成且平均得分 ≥ 合格分 → 自动记录并弹窗 */
+setInterval(function(){
+  var open=$("pop").style.display=="flex";
+  if(window.qyHold&&!pending&&!open){window.qyHold=false}
+  if(window.qyHold||pending||open||demoing||!run)return;
+  if(!(cnt>0&&fdone&&Math.round(sum/cnt)>=(window.TG||70)))return;
+  pending=true;window.qyHold=true;
+  setTimeout(function(){
+    var n0=D.s.length;
+    try{$("fin").onclick()}catch(e){}
+    pending=false;
+    if(D.s.length===n0&&$("pop").style.display!="flex")window.qyHold=false
+  },500)
+},300);
+
+/* 再练习一次：重置本轮计分，留在当前关卡 */
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-p]");if(!b)return;
+  window.qyHold=false;
+  if(b.dataset.p=="n"){si=0;hold=0;resetSess();renderInfo()}
+});
+
+/* 成功进入下一关 → 自动开启摄像头与麦克风 */
+function autoCam(){
+  if(run||Date.now()-camT<4000)return;
+  camT=Date.now();
+  setTimeout(function(){if(!run)$("go").click()},250)
+}
+var _pk2=pick;
+pick=function(i){
+  var prev=cur,wasNext=prev!==i&&LP.nextP()===i;
+  _pk2(i);
+  if(wasNext&&cur===i)autoCam()
+};
 })();
 </script>
 </body></html>
