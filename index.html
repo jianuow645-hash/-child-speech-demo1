@@ -186,7 +186,7 @@ var us=spSplit(txt).map(function(p){var q=new SpeechSynthesisUtterance(p);if(pv.
 var u=us[us.length-1];
 if(!o.q)spEp++;
 var ep=spEp,id=++spId,b=o.btn?$(o.btn):null,e=$("vs");
-var end=function(ev){if(id!=spId)return;talking=false;clearBusy();voiceStatus();if(ev&&ev.error=="not-allowed")toast(L("请先点一下页面再播放|Tap the page once, then play again|화면을 한 번 누른 뒤 다시 재생하세요"))};
+var tried=0,end=function(ev){if(id!=spId)return;if(ev&&ev.error&&!tried&&/synthesis|busy|network|unavailable/.test(ev.error)&&ep===spEp){tried=1;spRetry(us,end,ep);return}talking=false;clearBusy();voiceStatus();if(ev&&ev.error=="not-allowed")toast(L("请先点一下页面再播放|Tap the page once, then play again|화면을 한 번 누른 뒤 다시 재생하세요"))};
 u.onend=end;u.onerror=end;us.forEach(function(x){KEEP.push(x)});while(KEEP.length>24)KEEP.shift();
 talking=true;if(b)b.classList.add("pulse");e.className="vs on";e.textContent="🔊 "+L("正在朗读：|Speaking: |읽는 중: ")+txt+" · "+u.lang;
 var go=function(){if(ep!==spEp)return;try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(x){}try{us.forEach(function(x){speechSynthesis.speak(x)})}catch(x){talking=false;clearBusy();voiceStatus()}};
@@ -195,7 +195,8 @@ else if(spLate>Date.now()){spLate+=2;setTimeout(go,spLate-Date.now())}
 else go();
 setTimeout(function(){if(id==spId&&talking)end()},3000+txt.length*450+(o.q?3000:0));
 return true}
-function spSplit(t){var a=t.match(/[^。！？!?；;\n]+[。！？!?；;\n]*/g)||[t],out=[],c="";a.forEach(function(x){if(c&&(c+x).length>70){out.push(c);c=x}else c+=x});if(c)out.push(c);return out.length?out:[t]}
+function spRetry(us,end,ep){setTimeout(function(){if(ep!==spEp)return;try{speechSynthesis.cancel()}catch(x){}setTimeout(function(){if(ep!==spEp)return;try{var r=us.map(function(x){var n=new SpeechSynthesisUtterance(x.text);n.voice=x.voice;n.lang=x.lang;n.rate=x.rate;n.pitch=x.pitch;return n});r[r.length-1].onend=end;r[r.length-1].onerror=end;r.forEach(function(n){KEEP.push(n);speechSynthesis.speak(n)})}catch(x){}},150)},200)}
+function spSplit(t){if(t.length<=60)return[t];var a=t.match(/[^。！？!?；;\n]+[。！？!?；;\n]*/g)||[t],out=[],c="";a.forEach(function(x){if(c&&(c+x).length>70){out.push(c);c=x}else c+=x});if(c)out.push(c);return out.length?out:[t]}
 function stopSpeech(){spId++;spEp++;talking=false;if(SS)try{speechSynthesis.cancel()}catch(e){}clearBusy();voiceStatus()}
 function unlock(){if(unl||!SS)return;unl=true;try{var u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}catch(e){}}
 ["touchend","click"].forEach(function(ev){document.addEventListener(ev,unlock,{capture:true,passive:true})});
@@ -279,7 +280,7 @@ window.fbTick&&fbTick();$("hint").innerHTML="<b>"+(sm>=60?L("很棒！保持住|
 window.qyHint&&qyHint();$("st").textContent=L("张口 |Open |벌림 ")+m.o.toFixed(3)+" · "+L("宽度 |Width |너비 ")+m.w.toFixed(3)+" · "+L("发声 |Voice |발성 ")+(ml>.02?"✔":"–")}
 /* ================= 完成训练 / 自动升降级 ================= */
 $("fin").onclick=function(){if(!cnt){toast(L("请先开启摄像头并完成口型练习|Start the camera and practice first|카메라를 켜고 먼저 연습하세요"));return}
-var v=Math.round(window.qyScore?qyScore():sum/cnt),tot=E.h+E.n+E.s+E.u,low=tot>30&&E.s/tot>.3;D.s.push({v:v,l:cur,t:Date.now(),m:low?1:0,ok:fdone?1:0});if(D.s.length>40)D.s.splice(0,D.s.length-40);
+var v=Math.round(window.qyScore?qyScore():sum/cnt),tot=E.h+E.n+E.s+E.u,low=tot>30&&E.s/tot>.3;D.s.push({v:v,l:cur,t:Date.now(),m:low?1:0,ok:fdone?1:0,tg:window.TG||70});if(D.s.length>40)D.s.splice(0,D.s.length-40);
 resetSess();E={h:0,n:0,s:0,u:0};si=0;var r=rxCalc();D.tol=r.tol;D.dose=r.dose;var msg="✅ "+L("已记录得分 |Score saved: |점수 저장: ")+v;
 if(r.l!=cur&&(r.up||r.dn)){cur=r.l;D.cur=cur;msg+=" · "+(r.up?L("表现稳定，已自动升级|stable — leveled up|안정적 — 자동 승급"):L("成绩偏低，已自动降低难度|low — level eased|낮음 — 난이도 하향"))+"："+L(LV[cur].n)}
 else if(r.dn)msg+=" · "+L("成绩偏低，已放宽难度容差|low — tolerance eased|낮음 — 허용치 완화");else if(r.up)msg+=" · "+L("表现稳定，已提高难度要求|stable — stricter scoring|안정적 — 기준 강화");
@@ -377,7 +378,15 @@ $("gm").innerHTML=h;if(an){var b=$("gm").querySelector(".gmb i");b.style.width="
 window.gmR=gmR;
 /* —— 工具条：安静 / 语音反馈 / 儿童·家长模式 / 录音 —— */
 function tbR(){$("tb").innerHTML='<button class="'+(D.q?"on":"")+'" data-x=q>'+L("安静模式|Quiet mode|조용 모드")+'</button><button class="'+(D.fo?"":"on")+'" data-x=fo>'+L("语音反馈|Voice feedback|음성 피드백")+'</button><button class="'+(D.mode=="c"?"on":"")+'" data-x=md>'+(D.mode=="c"?L("儿童模式|Child mode|아이 모드"):L("家长模式|Parent mode|보호자 모드"))+'</button><button class="'+(recOn?"on":"")+'" data-x=rec>'+(recOn?L("■ 停止录音|■ Stop|■ 녹음 중지"):L("录音|Record|녹음"))+'</button>';
-$("rcl").innerHTML=RC.map(function(r){var d=new Date(r.t);return"<small>"+(d.getMonth()+1)+"/"+d.getDate()+" · "+L(r.n)+"</small><audio controls src='"+r.u+"'></audio>"}).join("")}
+var BS="style='margin:0 6px 8px 0;padding:4px 12px;font-size:13px'",dlab=function(k){return DA===k?L("确认删除？|Confirm delete?|삭제할까요?"):L("🗑 删除|🗑 Delete|🗑 삭제")};
+$("rcl").innerHTML=RC.map(function(r,i){var d=new Date(r.t);return"<small>"+(d.getMonth()+1)+"/"+d.getDate()+" · "+L(r.n)+"</small><audio controls src='"+r.u+"'></audio><button class='btn gh' data-del="+i+" "+BS+">"+dlab(String(i))+"</button>"}).join("")+(RC.length>1?"<button class='btn gh' data-del=all "+BS+">"+(DA=="all"?L("确认删除？|Confirm delete?|삭제할까요?"):L("清空全部|Delete all|모두 삭제"))+"</button>":"")}
+var DA=null,DT=null;
+document.addEventListener("click",function(e){var b=e.target.closest("[data-del]");if(!b)return;var k=b.dataset.del;
+if(DA!==k){DA=k;clearTimeout(DT);DT=setTimeout(function(){DA=null;tbR()},3000);tbR();return}
+DA=null;clearTimeout(DT);document.querySelectorAll("#rcl audio").forEach(function(a){try{a.pause()}catch(x){}});
+if(k=="all")RC=[];else RC.splice(+k,1);
+try{localStorage.setItem("qy_rec",JSON.stringify(RC))}catch(x){}
+tbR();toast(L("已删除录音|Recording deleted|녹음을 삭제했어요"))});
 function modeR(){document.body.classList.toggle("child",D.mode=="c");document.body.classList.toggle("q",!!D.q);[$("cv").parentNode,$("as").parentNode,$("qc").parentNode,$("sl").parentNode.parentNode,$("rxc")].forEach(function(e){e.classList.add("pv")})}
 function recT(){if(recOn&&mr){mr.stop();return}
 if(!navigator.mediaDevices||!window.MediaRecorder){toast(L("此浏览器不支持录音|Recording is not supported here|이 브라우저는 녹음을 지원하지 않아요"));return}
@@ -419,20 +428,21 @@ applyLang();
 <script>
 /* ===== 闯关系统：Lv.1–Lv.5 分级 / 解锁 / 标准流程 / 关卡历史 ===== */
 (function(){
-var TG=window.TG=70,LN=["单音|Single sound|단음","音节|Syllable|음절","双字词|Two-character words|두 글자 단어","短句 / 连贯表达|Sentences / connected speech|짧은 문장 / 연결 표현","双字词 + 连贯动作 / 情景|Words + connected moves / scenes|단어 + 연결 동작 / 상황"];
+var TG=window.TG=([50,60,70,80,90].indexOf(D.tg)>-1?D.tg:70),LN=["单音|Single sound|단음","音节|Syllable|음절","双字词|Two-character words|두 글자 단어","短句 / 连贯表达|Sentences / connected speech|짧은 문장 / 연결 표현","双字词 + 连贯动作 / 情景|Words + connected moves / scenes|단어 + 연결 동작 / 상황"];
 LV.forEach(function(q,i){q.o=i});
 var ib=-1;LV.forEach(function(q,i){if(q.n.indexOf("爸 /b/")==0)ib=i});
 LV.forEach(function(q){if(q.n.indexOf("怕 /p/")==0)q.o=ib+.5;if(q.n.indexOf("发 /f/")==0)q.o=ib+.6});
 function isCu(q){return q.n.indexOf("自定义")==0}
 function lvOf(q){return q.c==5?5:q.st+1}
 function path(){var a=[];LV.forEach(function(q,i){if(!isCu(q))a.push(i)});return a.sort(function(x,y){return lvOf(LV[x])-lvOf(LV[y])||LV[x].o-LV[y].o})}
-function pass1(x){return!x.d&&x.v>=TG&&(x.ok===undefined||x.ok)}
+window.setTG=function(v){TG=v;window.TG=v;D.tg=v;save()};
+function pass1(x){return!x.d&&x.v>=(x.tg||70)&&(x.ok===undefined||x.ok)}
 function passes(i){return D.s.some(function(x){return x.l==i&&pass1(x)})}
 function unl(i){if(isCu(LV[i]))return true;var p=path(),k=p.indexOf(i);return k<=0||passes(p[k-1])||k<=(D.pl||0)}
 function front(){var p=path();for(var k=Math.min(D.pl||0,p.length-1);k<p.length;k++)if(!passes(p[k]))return p[k];return p[p.length-1]}
 function nextP(){var p=path(),k=p.indexOf(cur);return k>=0&&k<p.length-1&&unl(p[k+1])?p[k+1]:null}
 function stars(i){var s=0;D.s.forEach(function(x){if(x.l==i&&!x.d&&(x.st||0)>s)s=x.st});return s}
-window.LP={reset:function(){FL=0;faud="";stopRec();lastCur=-1},mapLv:function(v){mapLv=v},nextP:nextP,path:path,unl:unl,front:front,passes:passes,lvOf:lvOf,isCu:isCu,stars:stars,aud:function(){return faud}};window.curLv=function(){return lvOf(LV[cur])};
+window.LP={reset:function(){FL=0;faud="";stopRec();lastCur=-1},mapLv:function(v){mapLv=v},nextP:nextP,path:path,unl:unl,front:front,passes:passes,lvOf:lvOf,isCu:isCu,stars:stars,aud:function(){return faud},delAud:function(){faud=""}};window.curLv=function(){return lvOf(LV[cur])};
 window.pathPct=function(){var p=path();return Math.round(p.filter(passes).length/p.length*100)};
 /* 锁定 / 推荐 */
 var _pk=pick;pick=function(i){if(!unl(i)){var p=path(),k=p.indexOf(i);toast("🔒 "+L("请先通过：|Pass first: |먼저 통과: ")+L(LV[p[k-1]].n)+" (≥"+TG+")");return}FL=0;faud="";stopRec();_pk(i)};
@@ -447,12 +457,12 @@ m.forEach(function(i,j){var q=LV[i],r=Math.floor(j/4),c=j%4,col=r%2?4-c:c+1,dn=p
 function mapR(){var p=path(),np=p.filter(passes).length,f=front(),h="<h2>"+L("闯关地图 · Lv.1–Lv.5|Level map · Lv.1–Lv.5|관문 지도 · Lv.1–Lv.5")+"</h2>";
 h+="<div class=gmh><span>"+L("已通关 |Cleared |통과 ")+np+"/"+p.length+"</span><span>"+L("通关分数 ≥ |Pass mark ≥ |통과 점수 ≥ ")+TG+"</span><span>⭐ "+D.gm.s+" · "+D.gm.p+L(" 积分| pts| 점")+"</span></div><div class=gmb><i style=\"width:"+pathPct()+"%\"></i></div><div class=chips>";
 for(var k=1;k<=5;k++){var m=p.filter(function(i){return lvOf(LV[i])==k}),d=m.filter(passes).length,op=m.some(unl);h+="<button class=\""+(k==mapLv?"on":"")+"\" data-m="+k+">Lv."+k+" "+L(LN[k-1])+" "+d+"/"+m.length+(op?"":" 🔒")+"</button>"}
-h+="</div>"+pathHtml(p);h+="<p class=mut>"+L("下一目标：|Next goal: |다음 목표: ")+L(LV[f].n)+" — "+L("完成全部口型并达到 ≥70 分即可解锁下一关。|Finish every mouth shape and score ≥70 to unlock the next level.|모든 입모양을 마치고 70점 이상이면 다음 단계가 열려요.")+"</p>";
+h+="</div>"+pathHtml(p);h+="<p class=mut>"+L("下一目标：|Next goal: |다음 목표: ")+L(LV[f].n)+" — "+L("完成全部口型并达到 ≥"+window.TG+" 分即可解锁下一关。|Finish every mouth shape and score ≥"+window.TG+" to unlock the next level.|모든 입모양을 마치고 "+window.TG+"점 이상이면 다음 단계가 열려요.")+"</p>";
 $("map").innerHTML=h}
 function decor(){document.querySelectorAll("#lv button[data-i],#cp .lc[data-i]").forEach(function(b){if(!unl(+b.dataset.i)){b.classList.add("lk");if(b.textContent.indexOf("🔒")<0)b.insertAdjacentHTML("afterbegin","🔒 ")}})}
 function lhR(){var rl=real().filter(function(x){return x.l==cur}).slice(-5).reverse(),b=best(cur);
 $("lh").innerHTML="<b>"+L("本关历史|This level|이 단계 기록")+" · Lv."+curLv()+"</b> · "+(b===null?L("未练习|Not yet|미실시"):L("最高 |Best |최고 ")+b)+" · "+L("通关线 |Pass mark |통과선 ")+TG+(rl.length?"<ul class=gmr>"+rl.map(function(x){var d=new Date(x.t||0);return"<li>"+(d.getMonth()+1)+"/"+d.getDate()+" · "+x.v+" · "+"⭐".repeat(x.st||0)+" · "+(pass1(x)?L("通过|Pass|통과"):L("未达标|Not yet|미달"))+"</li>"}).join("")+"</ul>":"")}
-function flowR(){var S=[L("目标说明|Goal|목표 설명"),L("示范播放|Model|시범 재생"),L("跟读录音|Repeat & record|따라 읽기 녹음"),L("评分反馈|Score & feedback|채점 피드백"),L("奖励发放|Reward|보상")],M=["",L("目标：|Goal: |목표: ")+L(LV[cur].n),L("请听标准音…|Listen to the model…|표준음을 들어요…"),L("轮到你了：开启摄像头并跟读|Your turn: start the camera and repeat|이제 따라 읽어요: 카메라를 켜세요"),L("AI 打分中，完成全部口型且 ≥70 分即可通关|Scoring… finish all shapes and ≥70 to clear|채점 중… 모든 입모양 완료 + 70점 이상이면 통과"),(passes(cur)?L("本关已通关 ✓|Level cleared ✓|통과 ✓"):L("未达标，可再练一次|Not yet, try once more|미달, 다시 도전"))+(D.gm.h.length?" · "+"⭐".repeat(D.gm.h[D.gm.h.length-1].s)+" +"+D.gm.h[D.gm.h.length-1].p+L(" 积分| pts| 점"):"")],nx=nextP();
+function flowR(){var S=[L("目标说明|Goal|목표 설명"),L("示范播放|Model|시범 재생"),L("跟读录音|Repeat & record|따라 읽기 녹음"),L("评分反馈|Score & feedback|채점 피드백"),L("奖励发放|Reward|보상")],M=["",L("目标：|Goal: |목표: ")+L(LV[cur].n),L("请听标准音…|Listen to the model…|표준음을 들어요…"),L("轮到你了：开启摄像头并跟读|Your turn: start the camera and repeat|이제 따라 읽어요: 카메라를 켜세요"),L("AI 打分中，完成全部口型且 ≥"+window.TG+" 分即可通关|Scoring… finish all shapes and ≥"+window.TG+" to clear|채점 중… 모든 입모양 완료 + "+window.TG+"점 이상이면 통과"),(passes(cur)?L("本关已通关 ✓|Level cleared ✓|통과 ✓"):L("未达标，可再练一次|Not yet, try once more|미달, 다시 도전"))+(D.gm.h.length?" · "+"⭐".repeat(D.gm.h[D.gm.h.length-1].s)+" +"+D.gm.h[D.gm.h.length-1].p+L(" 积分| pts| 점"):"")],nx=nextP();
 $("flow").innerHTML="<div class=steps>"+S.map(function(s,i){return"<span class=\"sp"+(i+1==FL?" on":i+1<FL||FL==5?" ok":"")+"\" style=\"font-size:14px;min-height:34px;padding:3px 12px;cursor:default\">"+(i+1)+". "+s+"</span>"}).join("<span class=ar>→</span>")+"</div><button class=btn data-x2=fs>"+(FL==0?L("▶ 开始本关|▶ Start level|▶ 시작"):L("↻ 重新开始|↻ Restart|↻ 다시"))+"</button>"+(FL==5&&passes(cur)&&nx!=null?"<button class=\"btn alt\" data-x2=nx>"+L("下一关 ▶|Next level ▶|다음 단계 ▶")+"</button>":"")+"<span class=mut>"+M[FL]+"</span>"}
 function stopRec(){try{if(fr&&fr.state=="recording")fr.stop()}catch(e){}}
 function startRec(){var s=$("v").srcObject;if(!s||!window.MediaRecorder||!s.getAudioTracks||!s.getAudioTracks().length)return;try{fch=[];fr=new MediaRecorder(new MediaStream(s.getAudioTracks()));fr.ondataavailable=function(e){e.data&&e.data.size&&fch.push(e.data)};fr.onstop=function(){faud=URL.createObjectURL(new Blob(fch,{type:fr.mimeType||"audio/webm"}));flowR()};fr.start()}catch(e){}}
@@ -469,7 +479,7 @@ var msg=$("toast").textContent,v=x.v,nw=!had&&passes(c0),nx=null,p=path(),k=p.in
 if(nw){x.p=(x.p||0)+30;D.gm.p+=30;D.gm.s+=1;if(D.gm.h.length)D.gm.h[D.gm.h.length-1].p+=30;nx=k>=0&&k<p.length-1?p[k+1]:null;
 msg+=" · 🎉 "+L("通关！+30 积分|Cleared! +30 pts|통과! +30점")+(nx!=null?" · "+L("已解锁：|Unlocked: |해제: ")+L(LV[nx].n):"");
 flash($("map"))}
-else if(!passes(c0)){msg+=" · "+(v>=TG&&!dn?L("还没完成全部口型|Finish every mouth shape first|모든 입모양을 먼저 마쳐요"):L("未达标（需 ≥70 分且完成全部口型）|Not cleared (need ≥70 and all shapes)|미통과(70점 이상 + 모든 입모양)"))}
+else if(!passes(c0)){msg+=" · "+(v>=TG&&!dn?L("还没完成全部口型|Finish every mouth shape first|모든 입모양을 먼저 마쳐요"):L("未达标（需 ≥"+window.TG+" 分且完成全部口型）|Not cleared (need ≥"+window.TG+" and all shapes)|미통과("+window.TG+"점 이상 + 모든 입모양)"))}
 var okNow=x.v>=TG&&x.ok;if(okNow&&cur!==c0){cur=c0;D.cur=c0;si=0;msg=msg.replace(/ · (表现稳定，已自动升级|stable — leveled up|안정적 — 자동 승급)：.*?(?= · |$)/,"")}FL=cur===c0?5:0;save();refresh();toast(msg);if(okNow&&window.popOK)popOK()};
 document.addEventListener("click",function(e){var b=e.target.closest("[data-m],[data-x2]");if(b){if(b.dataset.m){mapLv=+b.dataset.m;mapR()}else if(b.dataset.x2=="fs")startFlow();else{var n=nextP();if(n!=null){pick(n);$("trn").scrollIntoView({behavior:"smooth",block:"start"})}}return}
 var c=e.target.closest("#map [data-a=lv]");if(c&&unl(+c.dataset.i))setTimeout(function(){$("trn").scrollIntoView({behavior:"smooth",block:"start"})},50)});
@@ -524,7 +534,7 @@ return h+"<li><b>"+L("训练建议：|Suggestions: |훈련 제안: ")+"</b><ul>"
 window.briefHtml=function(pr){var h=brief(),d=dims();if(pr&&d){var c=document.createElement("canvas");radar(c,d);h="<img src='"+c.toDataURL()+"' style='width:300px;max-width:100%'>"+h}return h+"<p class=dc>"+L(DISC)+"</p>"};
 function evR(){var el=$("ev"),h="<h3 class=lt style='font-size:17px'>"+L("评估 → 训练闭环|Assessment → training loop|평가 → 훈련 연결")+"</h3>",d=dims();
 if(!d)h+="<p class=mut>"+L("提交测评后，将自动生成五维雷达图、起始关卡推荐和康复报告。|After you submit, a five-dimension radar chart, a starting-level pick and a rehab report appear here.|제출하면 5개 영역 레이더, 시작 단계 추천, 재활 보고서가 표시됩니다.")+"</p>";
-else{var st=startIdx();h+="<p><b>"+L("起始关卡推荐：|Recommended start: |추천 시작 단계: ")+"</b>Lv."+st.lv+" · "+L(LV[st.i].n)+" · "+L("综合 |Overall |종합 ")+st.ov+"</p><button class='btn tf' data-e=go>"+(cur==st.i?L("已在起始关卡 ✓|Already here ✓|이미 시작 단계 ✓"):L("前往起始关卡 ▶|Go to start level ▶|시작 단계로 ▶"))+"</button><p class=mut>"+L("不必从第一关开始：起始关卡之前的关卡已解锁，可随时复习；≥70 分后解锁后续关卡。|No need to start at level one: earlier levels stay open for review; score ≥70 to unlock later ones.|첫 단계부터 시작하지 않아도 됩니다. 이전 단계는 복습용이며, 70점 이상이면 다음 단계가 열립니다.")+"</p><canvas id=rd5 style='width:100%;max-width:360px;display:block;margin:auto'></canvas><div class=lgd style='justify-content:center'><span><i style='background:"+TF+"'></i>"+L("测评基线|Assessment|평가 기준")+"</span><span><i style='background:#ff7aa8'></i>"+L("综合（含训练）|Combined with training|훈련 반영")+"</span></div>"+brief()}
+else{var st=startIdx();h+="<p><b>"+L("起始关卡推荐：|Recommended start: |추천 시작 단계: ")+"</b>Lv."+st.lv+" · "+L(LV[st.i].n)+" · "+L("综合 |Overall |종합 ")+st.ov+"</p><button class='btn tf' data-e=go>"+(cur==st.i?L("已在起始关卡 ✓|Already here ✓|이미 시작 단계 ✓"):L("前往起始关卡 ▶|Go to start level ▶|시작 단계로 ▶"))+"</button><p class=mut>"+L("不必从第一关开始：起始关卡之前的关卡已解锁，可随时复习；≥"+window.TG+" 分后解锁后续关卡。|No need to start at level one: earlier levels stay open for review; score ≥"+window.TG+" to unlock later ones.|첫 단계부터 시작하지 않아도 됩니다. 이전 단계는 복습용이며, "+window.TG+"점 이상이면 다음 단계가 열립니다.")+"</p><canvas id=rd5 style='width:100%;max-width:360px;display:block;margin:auto'></canvas><div class=lgd style='justify-content:center'><span><i style='background:"+TF+"'></i>"+L("测评基线|Assessment|평가 기준")+"</span><span><i style='background:#ff7aa8'></i>"+L("综合（含训练）|Combined with training|훈련 반영")+"</span></div>"+brief()}
 el.innerHTML=h+"<p class=dc>"+L(DISC)+"</p>";if(d)radar($("rd5"),d);var f=$("dcf");if(f)f.textContent=L(DISC)}
 var _s3=$("sub").onclick;$("sub").onclick=function(){_s3();var qb=[];document.querySelectorAll(".aq2").forEach(function(e){qb.push(+e.value)});if(qb.length==4)D.qb=qb;D.dm=calcDims();var st=startIdx();D.pl=st.k;save();if(!real().length)pick(st.i);else refresh();
 toast("🎯 "+L("已匹配起始关卡：|Start level matched: |시작 단계 매칭: ")+"Lv."+st.lv+" · "+L(LV[st.i].n));if(!D.fo&&!D.q)speak(L("已根据测评推荐起始关卡|Starting level recommended from the assessment|평가에 따라 시작 단계를 추천했어요"),{q:1})};
@@ -562,7 +572,7 @@ function subLive(){var el=$("sbb");if(!el)return;var s=subSrc(),h="";
 if(s&&s.sc){h=[["a","发音准确度|Accuracy|정확도"],["c","清晰度|Clarity|명료도"],["f","流利度|Fluency|유창성"],["r","节奏|Rhythm|리듬"]].map(function(r){var v=s.sc[r[0]];return"<div class=sbar><span>"+L(r[1])+"</span><div class='gmb tf'><i style='width:"+v+"%'></i></div><b>"+v+"</b></div>"}).join("");
 h+="<div style='margin-top:6px'>"+(s.er.length?s.er.map(function(e){return"<span class='er "+e.t+"'>"+stepTxt(LV[cur],e.i)+" · "+L(ERN[e.t])+(e.t=="su"&&e.s?" ≈ /"+e.s+"/":"")+(e.t=="di"&&e.d?" ("+L(DIRN[e.d])+")":"")+"</span>"}).join(""):"<span class=er>"+L("未发现明显发音错误|No clear errors|뚜렷한 오류 없음")+"</span>")+"</div>"}
 else h="<p class=mut>"+L("跟读一次后显示四项分项得分和错误类型。|Sub-scores and error types appear after one repeat.|따라 읽으면 세부 점수와 오류 유형이 표시돼요.")+"</p>";el.innerHTML=h}
-function subFull(){$("sub4").innerHTML="<b>"+L("AI 分项反馈|AI detailed feedback|AI 세부 피드백")+"</b><div id=sbb></div><div class=chips style='margin-top:8px'><button data-e=s1>"+L("标准音|Standard|표준음")+"</button><button data-e=s2>"+L("慢速示范|Slow model|느린 시범")+"</button><button data-e=s3>"+L("我的录音|My recording|내 녹음")+"</button><button data-e=cmp>"+L("对比播放|Compare|비교 재생")+"</button></div>"+(LP.aud()?"<audio controls src='"+LP.aud()+"' style='width:100%'></audio>":"")+"<small class=mut>"+L("分项为基于口型与音量的启发式估计。|Sub-scores are heuristic estimates from mouth shape and voice level.|세부 점수는 입모양과 음량에 기반한 추정치입니다.")+"</small>";subLive()}
+function subFull(){$("sub4").innerHTML="<b>"+L("AI 分项反馈|AI detailed feedback|AI 세부 피드백")+"</b><div id=sbb></div><div class=chips style='margin-top:8px'><button data-e=s1>"+L("标准音|Standard|표준음")+"</button><button data-e=s2>"+L("慢速示范|Slow model|느린 시범")+"</button><button data-e=s3>"+L("我的录音|My recording|내 녹음")+"</button><button data-e=cmp>"+L("对比播放|Compare|비교 재생")+"</button>"+(LP.aud()?"<button data-e=del>"+L("🗑 删除录音|🗑 Delete recording|🗑 녹음 삭제")+"</button>":"")+"</div>"+(LP.aud()?"<audio controls src='"+LP.aud()+"' style='width:100%'></audio>":"")+"<small class=mut>"+L("分项为基于口型与音量的启发式估计。|Sub-scores are heuristic estimates from mouth shape and voice level.|세부 점수는 입모양과 음량에 기반한 추정치입니다.")+"</small>";subLive()}
 function std(slow){var v=LV[cur];if(slow)v.s.forEach(function(s,i){speak(stepTxt(v,i),{rate:.45,pitch:1.05,q:i>0})});else speak(clean(L(v.say)),{rate:.8})}
 function mine(){var a=LP.aud();if(!a){toast(L("请先完成一次跟读录音|Record a repeat first|먼저 따라 읽기를 녹음하세요"));return false}recT2(true);return true}
 function cmp(){if(!LP.aud()){mine();return}std(false);var t=0,iv=setInterval(function(){t+=300;if(!talking||t>12000){clearInterval(iv);mine()}},300)}
@@ -576,7 +586,7 @@ else if(x=="mo"){mop=!mop;refresh()}
 else if(x=="dn"){k>0?pick(p[k-1]):toast(L("已是最低关卡|Already at the lowest level|가장 낮은 단계예요"))}
 else if(x=="up"){if(k>=0&&k<p.length-1){D.pl=Math.max(D.pl||0,k+1);save();pick(p[k+1]);toast("🔓 "+L("已手动解锁并进入下一关|Unlocked manually, moved up|수동으로 열고 이동"))}else toast(L("已是最高关卡|Already at the top|가장 높은 단계예요"))}
 else if(x=="tol"){D.tm=+b.dataset.v;D.tol=D.tm;save();refresh()}else if(x=="tauto"){D.tm=null;save();refresh()}
-else if(x=="s1")demoT("s1");else if(x=="s2")demoT("s2");else if(x=="s3")recT2();else if(x=="cmp")cmp();else if(x=="rst")window.resetAll&&resetAll()});
+else if(x=="s1")demoT("s1");else if(x=="s2")demoT("s2");else if(x=="s3")recT2();else if(x=="cmp")cmp();else if(x=="del")window.qyDelMine&&qyDelMine(b);else if(x=="rst")window.resetAll&&resetAll()});
 window.ext3Reset=function(){LAST=null;resetM()};
 var _rf3=refresh;refresh=function(){_rf3();mapExtra();evR();subFull()};
 applyLang();
@@ -643,6 +653,7 @@ if(m=="s2")v.s.forEach(function(s,i){speak(stepTxt(v,i),{rate:.45,pitch:1.05,q:i
 window.recT2=function(f){var a=LP.aud();if(!a){toast(L("请先完成一次跟读录音|Record a repeat first|먼저 따라 읽기를 녹음하세요"));return}
 if(!ua||ub!==a){pauseUser();ua=new Audio(a);ub=a}
 if(ua.paused){stopTTS();document.querySelectorAll("audio").forEach(function(x){x.pause()});var p=ua.play();p&&p.catch&&p.catch(function(){})}else if(!f)ua.pause()};
+window.qyStopMine=function(){try{if(ua){ua.pause();ua=null;ub=""}}catch(e){}};
 document.addEventListener("play",function(e){if(e.target&&e.target.tagName=="AUDIO"){if(ua&&e.target!==ua)ua.pause();stopTTS()}},true);
 var P1="⏸ 暂停|⏸ Pause|⏸ 일시정지",P2="▶ 继续|▶ Resume|▶ 계속";
 function upd(){var st=SSo&&mode?(SSo.paused?"r":SSo.speaking?"p":"i"):"i";
@@ -693,7 +704,7 @@ window.popOK=function(){
   window.qyHold=true;
   var n=LP.nextP(),
   h="<div class=pb><div style='font-size:34px'>🎉</div><h3 style='margin:6px 0;color:#0a9a96'>"+L("达标啦！|Target reached!|달성했어요!")+"</h3>";
-  if(!D.fo)speak(n!=null?L("达标啦！是否进入下一关？|Target reached! Go to the next level?|달성했어요! 다음 단계로 갈까요?"):L("达标啦！已是最后一关。|Target reached! This is the last level.|달성했어요! 마지막 단계예요."),{rate:.85});
+  if(!D.fo)speak(n!=null?L("达标啦！是否进入下一关？|Target reached! Go to the next level?|달성했어요! 다음 단계로 갈까요?"):L("达标啦！已是最后一关。|Target reached! This is the last level.|달성했어요! 마지막 단계예요."),{rate:.85});if(!D.fo)window.qyProtect&&qyProtect();
   if(n!=null)h+="<p>"+L("是否进入下一关？|Go to the next level?|다음 단계로 갈까요?")+"<br><small>"+L(LV[n].n)+"</small></p><button class='btn tf' data-p=y>"+L("进入下一关|Next level|다음 단계로")+"</button><button class='btn gh' data-p=n>"+L("再练习一次|Practice again|한 번 더 연습")+"</button>";
   else h+="<p>"+L("已是最后一关。|This is the last level.|마지막 단계예요.")+"</p><button class='btn tf' data-p=n>"+L("再练习一次|Practice again|한 번 더 연습")+"</button>";
   $("pop").innerHTML=h+"</div>";$("pop").style.display="flex"
@@ -788,6 +799,52 @@ setInterval(function(){
   aLen=D.s.length;
   if(!bz&&cnt>0)startA()
 },700);
+/* —— 删除「我的录音」（点两次确认） —— */
+window.qyDelMine=function(b){
+  if(!LP.aud())return;
+  if(b&&b.dataset.arm!="1"){
+    b.dataset.arm="1";b.textContent=L("确认删除？|Confirm delete?|삭제할까요?");
+    setTimeout(function(){if(document.body.contains(b)){b.dataset.arm="";b.textContent=L("🗑 删除录音|🗑 Delete recording|🗑 녹음 삭제")}},3000);
+    return
+  }
+  window.qyStopMine&&qyStopMine();
+  document.querySelectorAll("#sub4 audio").forEach(function(a){try{a.pause()}catch(x){}});
+  q=null;LP.delAud&&LP.delAud();seen=oa();
+  refresh();toast(L("已删除录音|Recording deleted|녹음을 삭제했어요"))
+};
+})();
+</script>
+<script>
+/* ===== 达标反馈语音保护：播放期间忽略「非用户点击」触发的自动取消 ===== */
+(function(){
+var SX=window.speechSynthesis;if(!SX)return;
+var raw=SX.cancel.bind(SX),until=0,t0=0;
+function byUser(){var ev=window.event;if(!ev||!/^(click|touch|pointer|mouse|key)/.test(ev.type))return false;var t=ev.target;if(t&&t.closest&&t.closest("#pop"))return false;return true}
+try{SX.cancel=function(){if(until>Date.now()&&!byUser())return;until=0;return raw()}}catch(e){}
+window.qyProtect=function(){t0=Date.now();until=t0+7000};
+setInterval(function(){if(until&&Date.now()>t0+700&&!talking&&!SX.speaking&&!SX.pending)until=0},200)
+})();
+</script>
+<script>
+/* ===== 新增：通关难度选择（可选通关分数） ===== */
+(function(){
+var OPT=[[50,"入门|Starter|입문"],[60,"轻松|Easy|쉬움"],[70,"标准|Standard|표준"],[80,"困难|Hard|어려움"],[90,"挑战|Expert|도전"]];
+$("lh").insertAdjacentHTML("beforebegin","<div id=dfc class=gm></div>");
+function dfR(){
+  var tg=window.TG||70;
+  $("dfc").innerHTML="<b>"+L("通关难度（通关分数）|Difficulty (pass mark)|난이도 (통과 점수)")+"</b><div class=chips style='margin-top:8px'>"+
+  OPT.map(function(o){return"<button class='"+(o[0]==tg?"on":"")+"' data-tg="+o[0]+">"+L(o[1])+" · ≥"+o[0]+"</button>"}).join("")+"</div>"+
+  "<small class=mut>"+L("只影响之后的训练；已通关的关卡保持不变。|Applies to future sessions; cleared levels stay cleared.|이후 훈련에만 적용돼요. 이미 통과한 단계는 그대로예요.")+"</small>"
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-tg]");if(!b)return;
+  var v=+b.dataset.tg;if(v===window.TG)return;
+  window.setTG(v);refresh();
+  var nm="";OPT.forEach(function(o){if(o[0]==v)nm=L(o[1])});
+  toast("🎯 "+L("通关难度：|Difficulty: |난이도: ")+nm+" (≥"+v+")")
+});
+var _rf9=refresh;refresh=function(){_rf9();dfR()};
+dfR();
 })();
 </script>
 </body></html>
