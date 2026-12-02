@@ -111,7 +111,7 @@ var CAT=[
 {e:"🎵",n:"声调与节奏|Pitch & rhythm|억양과 리듬",d:"儿歌拍手，音高模仿|Nursery rhymes, pitch imitation|동요 박수, 음높이 모방",g:"练习四种音高变化，并用儿歌找到节奏|Practice four pitch patterns and find the rhythm with rhymes|네 가지 음높이 변화를 연습하고 동요로 리듬 익히기",t:"口型不变，音高变化；可以配合拍手|Mouth stays, pitch changes; clap along|입모양은 그대로, 음높이만 변화. 박수와 함께"},
 {e:"📖",n:"词语与句子|Words & sentences|단어와 문장",d:"图卡命名，扩展短句|Picture naming, sentence expansion|그림 카드 말하기, 문장 확장",g:"用图卡把词语扩展成完整短句|Expand words into full sentences with picture cards|그림 카드로 단어를 문장으로 확장",t:"看图说话，一个词配一个动作|Describe the picture; one word per action|그림을 보고 말하기, 단어마다 동작 하나"},
 {e:"🏪",n:"社交情景对话|Social scenes|사회 상황 대화",d:"打招呼、超市、游戏轮流|Greetings, shop, turn-taking|인사, 마트, 순서 지키기",g:"在打招呼、购物、轮流游戏中自然使用短句|Use short sentences naturally in greetings, shopping and games|인사·쇼핑·놀이에서 자연스럽게 짧은 문장 사용",t:"想象真实场景，看着对方说|Imagine the real scene and look at your partner|실제 상황을 떠올리고 상대를 보며 말하기"}];
-var P={A:[.14,.38],O:[.10,.30],I:[.03,.46],U:[.06,.27],M:[0,.34],B:[0,.33],MA:[.12,.36],BL:[.07,.25],CK:[0,.30],XI:[.04,.44],GU:[.07,.28],HA:[.10,.34],EE:[.07,.34],SA:[.09,.36],H2:[.09,.30]};
+var P={A:[.14,.38],O:[.10,.30],I:[.05,.41],U:[.06,.27],M:[0,.34],B:[0,.33],MA:[.12,.36],BL:[.07,.25],CK:[0,.30],XI:[.05,.41],GU:[.07,.28],HA:[.10,.34],EE:[.07,.34],SA:[.09,.36],H2:[.09,.30]};
 /* 每个步骤：[ "中|En|한" 显示/朗读文字, 口型(所有语言相同) ] 或 [ 文字, 中文口型, 英文口型, 韩文口型 ] */
 var LV=[];function mk(c,s,k,n,tp,say,arr){LV.push({c:c,st:s,k:k,n:n,tp:tp,say:say,s:arr.map(function(a){var S=a.length>2?[a[1],a[2],a[3]]:[a[1],a[1],a[1]];return{t:a[0].split("|"),sh:S}})})}
 mk(0,0,"oral","吹泡泡|Blow bubbles|비눗방울 불기","blow","呼|Whoo|후",[["💨 呼|💨 Whoo|💨 후",P.BL]]);
@@ -147,7 +147,7 @@ var D={s:[{v:48,l:4,d:1},{v:55,l:4,d:1},{v:58,l:4,d:1},{v:66,l:4,d:1},{v:70,l:4,
 try{var _d=JSON.parse(localStorage.getItem("qy2"));if(_d){D=_d}else{var _o=JSON.parse(localStorage.getItem("qy"));if(_o){var MP=[4,5,6,7,10];_o.s=(_o.s||[]).map(function(x){if(x.l<5)x.l=MP[x.l];return x});_o.dose=1;_o.cur=4;D=_o}}}catch(e){}
 if(D.dose==null)D.dose=1;if(!D.tol)D.tol=.6;if(!(D.cur>=0&&D.cur<LV.length))D.cur=4;if(!D.s)D.s=[];if(!D.c)D.c=[];
 LG=(D.lg===0||D.lg===1||D.lg===2)?D.lg:0;
-var cur=D.cur,si=0,REC=null,E={h:0,n:0,s:0,u:0},sum=0,cnt=0,sm=0,hold=0,fdone=false,m={o:0,w:0},ml=0,run=false,fm,an=function(){},demoing=false,demoT=null,tmo;
+var cur=D.cur,si=0,REC=null,E={h:0,n:0,s:0,u:0},sum=0,cnt=0,sm=0,hold=0,fdone=false,m={o:0,w:0},ml=0,run=false,fm,an=function(){},demoing=false,demoTm=null,tmo;
 function save(){try{localStorage.setItem("qy2",JSON.stringify(D))}catch(e){}}
 function ds(x){return x.getFullYear()+"-"+(x.getMonth()+1)+"-"+x.getDate()}
 function real(){return D.s.filter(function(x){return!x.d})}
@@ -161,7 +161,7 @@ function toast(t){var e=$("toast");e.textContent=t;e.classList.add("show");clear
 function flash(e){if(!e)return;e.classList.remove("fl");void e.offsetWidth;e.classList.add("fl")}
 function resetSess(){sum=0;cnt=0;hold=0;fdone=false;$("fin").classList.remove("pulse")}
 /* ================= 语音（Web Speech API） ================= */
-var SS=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance),VO=[],spId=0,talking=false,FB=-1,KEEP=[],unl=false;
+var SS=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance),VO=[],spId=0,spEp=0,spLate=0,talking=false,FB=-1,KEEP=[],unl=false;
 function loadVoices(){try{VO=SS?(speechSynthesis.getVoices()||[]):[]}catch(e){VO=[]}}
 function pickVoice(lang){var l=lang.toLowerCase(),p=l.slice(0,2),ex=[],pt=[],i,v,x;
 for(i=0;i<VO.length;i++){v=VO[i];x=(v.lang||"").replace("_","-").toLowerCase();if(x==l)ex.push(v);else if(x.indexOf(p)==0)pt.push(v)}
@@ -179,19 +179,24 @@ e.textContent=t}
 function clean(t){return t.replace(/&/g," ").replace(/\//g," ")}
 function spk(t){var h=t.match(/[\u4e00-\u9fff]+/g);if(h)return h.join("");return t.replace(/[^A-Za-z\uAC00-\uD7A3\s'\-]/g,"").replace(/\s+/g," ").trim()}
 function speak(txt,o){o=o||{};if(!SS){if(!speak.ns){speak.ns=1;toast("⚠ "+L("此浏览器不支持语音朗读|Speech is not supported here|이 브라우저는 음성 읽기를 지원하지 않아요"))}voiceStatus();return false}
-if(!txt)return false;var lang=LC[LG],pv=pickVoice(lang),u=new SpeechSynthesisUtterance(txt);
-if(pv.v){u.voice=pv.v;u.lang=pv.v.lang}else u.lang=lang;
+if(!txt)return false;var lang=LC[LG],pv=pickVoice(lang);
 if(!pv.ok){if(FB!==LG){FB=LG;toast(fbMsg(pv))}}else FB=-1;
-u.rate=o.rate||.8;u.pitch=o.pitch||1.1;
-if(!o.q){try{speechSynthesis.cancel()}catch(e){}}
-var id=++spId,b=o.btn?$(o.btn):null,e=$("vs");
+var rt=o.rate||.8,pc=o.pitch||1.1;
+var us=spSplit(txt).map(function(p){var q=new SpeechSynthesisUtterance(p);if(pv.v){q.voice=pv.v;q.lang=pv.v.lang}else q.lang=lang;q.rate=rt;q.pitch=pc;return q});
+var u=us[us.length-1];
+if(!o.q)spEp++;
+var ep=spEp,id=++spId,b=o.btn?$(o.btn):null,e=$("vs");
 var end=function(ev){if(id!=spId)return;talking=false;clearBusy();voiceStatus();if(ev&&ev.error=="not-allowed")toast(L("请先点一下页面再播放|Tap the page once, then play again|화면을 한 번 누른 뒤 다시 재생하세요"))};
-u.onend=end;u.onerror=end;KEEP.push(u);if(KEEP.length>8)KEEP.shift();
+u.onend=end;u.onerror=end;us.forEach(function(x){KEEP.push(x)});while(KEEP.length>24)KEEP.shift();
 talking=true;if(b)b.classList.add("pulse");e.className="vs on";e.textContent="🔊 "+L("正在朗读：|Speaking: |읽는 중: ")+txt+" · "+u.lang;
-try{speechSynthesis.speak(u)}catch(x){talking=false;clearBusy();voiceStatus();return false}
+var go=function(){if(ep!==spEp)return;try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(x){}try{us.forEach(function(x){speechSynthesis.speak(x)})}catch(x){talking=false;clearBusy();voiceStatus()}};
+if(!o.q){try{speechSynthesis.cancel()}catch(x){}spLate=Date.now()+150;setTimeout(go,150)}
+else if(spLate>Date.now()){spLate+=2;setTimeout(go,spLate-Date.now())}
+else go();
 setTimeout(function(){if(id==spId&&talking)end()},3000+txt.length*450+(o.q?3000:0));
 return true}
-function stopSpeech(){spId++;talking=false;if(SS)try{speechSynthesis.cancel()}catch(e){}clearBusy();voiceStatus()}
+function spSplit(t){var a=t.match(/[^。！？!?；;\n]+[。！？!?；;\n]*/g)||[t],out=[],c="";a.forEach(function(x){if(c&&(c+x).length>70){out.push(c);c=x}else c+=x});if(c)out.push(c);return out.length?out:[t]}
+function stopSpeech(){spId++;spEp++;talking=false;if(SS)try{speechSynthesis.cancel()}catch(e){}clearBusy();voiceStatus()}
 function unlock(){if(unl||!SS)return;unl=true;try{var u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}catch(e){}}
 ["touchend","click"].forEach(function(ev){document.addEventListener(ev,unlock,{capture:true,passive:true})});
 if(SS){loadVoices();try{speechSynthesis.onvoiceschanged=function(){loadVoices();voiceStatus()}}catch(e){}[300,1200,3000].forEach(function(t){setTimeout(function(){loadVoices();voiceStatus()},t)})}
@@ -234,10 +239,10 @@ function goLabel(){$("go").textContent=run?L("停止|Stop|중지"):L("开启摄�
 $("dm").textContent=demoing?L("■ 停止播放|■ Stop|■ 정지"):L("▶ 播放|▶ Play|▶ 재생");$("dm").classList.toggle("pulse",demoing);
 $("rd").textContent=L("🔊 朗读|🔊 Read aloud|🔊 읽어 주기")}
 /* ================= 播放示范（逐步高亮 + 当前语言朗读） ================= */
-function demoStop(keep){demoing=false;clearTimeout(demoT);stopSpeech();if(!keep)si=0;goLabel();renderInfo()}
-function demoEnd(){var v=LV[cur],n=v.s.length;demoing=false;clearTimeout(demoT);si=0;goLabel();renderInfo();if(n>1)speak(clean(L(v.say)),{rate:.75,q:1})}
+function demoStop(keep){demoing=false;clearTimeout(demoTm);stopSpeech();if(!keep)si=0;goLabel();renderInfo()}
+function demoEnd(){var v=LV[cur],n=v.s.length;demoing=false;clearTimeout(demoTm);si=0;goLabel();renderInfo();if(n>1)speak(clean(L(v.say)),{rate:.75,q:1})}
 $("dm").onclick=function(){if(demoing){demoStop();return}demoing=true;si=0;goLabel();renderInfo();
-var k=0,n=LV[cur].s.length;(function nx(){if(!demoing)return;si=k;renderInfo();speakStep(k);k++;demoT=setTimeout(k<n?nx:demoEnd,1500)})()};
+var k=0,n=LV[cur].s.length;(function nx(){if(!demoing)return;si=k;renderInfo();speakStep(k);k++;var t0=Date.now();(function w(){if(!demoing)return;var el=Date.now()-t0;if(el<1500||(talking&&el<10000)){demoTm=setTimeout(w,150);return}demoTm=setTimeout(k<n?nx:demoEnd,200)})()})()};
 $("rd").onclick=function(){demoStop(true);speak(clean(L(LV[cur].say)),{rate:.75,btn:"rd"})};
 /* ================= 3D ================= */
 var rn,sc3,cam,head,tg,lv3;
@@ -249,7 +254,7 @@ tg=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial(
 lv3=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshStandardMaterial({color:0xff7a00}));lv3.position.set(0,-.38,.91);head.add(lv3);anim()}
 window.addEventListener("resize",function(){var el=$("th");if(!rn||!el.clientWidth)return;rn.setSize(el.clientWidth,el.clientHeight,false);cam.aspect=el.clientWidth/el.clientHeight;cam.updateProjectionMatrix()});
 function anim(){requestAnimationFrame(anim);an();$("mb").style.width=Math.min(100,ml*400)+"%";var T=curStep(),k=1.05;
-tg.scale.set(T.w*k,Math.max(T.o*k,.02),.12);lv3.scale.set(m.w*k,Math.max(m.o*k,.02),.12);head.rotation.y=Math.sin(Date.now()/1500)*.25;rn.render(sc3,cam)}
+tg.scale.set(T.w*k,Math.max(T.o*k*1.8,.05),.12);lv3.scale.set(m.w*k,Math.max(m.o*k*1.8,.05),.12);head.rotation.y=Math.sin(Date.now()/1500)*.25;rn.render(sc3,cam)}
 /* ================= 摄像头 / 麦克风 / FaceMesh ================= */
 $("go").onclick=async function(){if(run){run=false;var s=$("v").srcObject;s&&s.getTracks().forEach(function(t){t.stop()});an=function(){};ml=0;goLabel();return}
 try{if(typeof FaceMesh=="undefined")throw new Error("MediaPipe CDN unavailable");
@@ -264,14 +269,14 @@ function adv(){var n=LV[cur].s.length;if(si<n-1){si++;renderInfo();window.fbAdv&
 function res(r){var c=$("ov"),W=c.width=$("v").videoWidth,H=c.height=$("v").videoHeight,x=c.getContext("2d");x.clearRect(0,0,W,H);
 var p=r.multiFaceLandmarks&&r.multiFaceLandmarks[0];if(!p){$("st").textContent=L("未检测到人脸|No face detected|얼굴 미검출");return}
 x.fillStyle="rgba(120,230,255,.7)";p.forEach(function(q){x.fillRect(q.x*W-1,q.y*H-1,2.5,2.5)});x.fillStyle="#ff7a00";LIPS.forEach(function(i){x.beginPath();x.arc(p[i].x*W,p[i].y*H,3,0,7);x.fill()});
-var d=function(a,b){return Math.hypot((p[a].x-p[b].x)*W,(p[a].y-p[b].y)*H)},fw=d(234,454);m.o=d(13,14)/fw;m.w=d(61,291)/fw;
+var d=function(a,b){return Math.hypot((p[a].x-p[b].x)*W,(p[a].y-p[b].y)*H)},fw=d(234,454);m.o=d(13,14)/fw;m.w=d(61,291)/fw;window.qyPuffCalc&&qyPuffCalc(p,d,fw);
 var lift=((p[13].y+p[14].y)/2-(p[61].y+p[291].y)/2)*H/fw,brow=((p[159].y-p[105].y)+(p[386].y-p[334].y))*H/fw/2,e;
 if(m.o>.12&&brow>.13){e="u";$("em").textContent="😮 "+L("惊讶|Surprised|놀람|")}else if(lift>.015||m.w>.44){e="h";$("em").textContent="😊 "+L("开心|Happy|기쁨|")}else if(lift<-.01){e="s";$("em").textContent="😟 "+L("低落/受挫|Down/frustrated|저조/좌절|")}else{e="n";$("em").textContent="🙂 "+L("平静|Calm|평온|")}
 E[e]++;var T=curStep(),er=(Math.abs(m.o-T.o)/Math.max(T.o,.05)+Math.abs(m.w-T.w)/T.w)/2,s=Math.max(0,Math.round(100*(1-er/D.tol)));if(ml<.02&&LV[cur].k!="oral")s=Math.round(s*.6);if(window.easeS)s=easeS(s,er);
 sm=sm*.8+s*.2;$("sc").textContent=Math.round(sm);
 if(!demoing&&!window.qyHold){sum+=sm;cnt++;if(sm>=60){hold++;if(hold>=6){hold=0;adv()}}else hold=Math.max(0,hold-1)}
 window.fbTick&&fbTick();$("hint").innerHTML="<b>"+(sm>=60?L("很棒！保持住|Great! Hold it|잘했어요! 유지"):m.o<T.o-.03?L("嘴巴再张大一点|Open wider|입을 더 크게"):m.o>T.o+.04?L("嘴巴小一点|Open less|입을 조금 작게"):m.w<T.w-.04?L("嘴角再向两边拉|Widen lips|입꼬리를 옆으로"):m.w>T.w+.04?L("嘴唇再收圆一点|Round lips|입술을 더 동그랗게"):L("很棒！保持住|Great! Hold it|잘했어요! 유지"))+"</b>";
-$("st").textContent=L("张口 |Open |벌림 ")+m.o.toFixed(3)+" · "+L("宽度 |Width |너비 ")+m.w.toFixed(3)+" · "+L("发声 |Voice |발성 ")+(ml>.02?"✔":"–")}
+window.qyHint&&qyHint();$("st").textContent=L("张口 |Open |벌림 ")+m.o.toFixed(3)+" · "+L("宽度 |Width |너비 ")+m.w.toFixed(3)+" · "+L("发声 |Voice |발성 ")+(ml>.02?"✔":"–")}
 /* ================= 完成训练 / 自动升降级 ================= */
 $("fin").onclick=function(){if(!cnt){toast(L("请先开启摄像头并完成口型练习|Start the camera and practice first|카메라를 켜고 먼저 연습하세요"));return}
 var v=Math.round(sum/cnt),tot=E.h+E.n+E.s+E.u,low=tot>30&&E.s/tot>.3;D.s.push({v:v,l:cur,t:Date.now(),m:low?1:0,ok:fdone?1:0});if(D.s.length>40)D.s.splice(0,D.s.length-40);
@@ -377,7 +382,7 @@ function modeR(){document.body.classList.toggle("child",D.mode=="c");document.bo
 function recT(){if(recOn&&mr){mr.stop();return}
 if(!navigator.mediaDevices||!window.MediaRecorder){toast(L("此浏览器不支持录音|Recording is not supported here|이 브라우저는 녹음을 지원하지 않아요"));return}
 navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){var ch=[];mr=new MediaRecorder(s);mr.ondataavailable=function(e){e.data&&e.data.size&&ch.push(e.data)};
-mr.onstop=function(){recOn=false;s.getTracks().forEach(function(t){t.stop()});var f=new FileReader();f.onload=function(){RC.unshift({t:Date.now(),n:LV[cur].n,u:f.result});RC=RC.slice(0,3);try{localStorage.setItem("qy_rec",JSON.stringify(RC))}catch(e){RC=RC.slice(0,1);try{localStorage.setItem("qy_rec",JSON.stringify(RC))}catch(e2){}}tbR()};f.readAsDataURL(new Blob(ch,{type:mr.mimeType||"audio/webm"}));tbR()};
+mr.onstop=function(){recOn=false;s.getTracks().forEach(function(t){t.stop()});var f=new FileReader();f.onload=function(){RC.unshift({t:Date.now(),n:LV[cur].n,u:f.result});RC=RC.slice(0,3);try{localStorage.setItem("qy_rec",JSON.stringify(RC))}catch(e){RC=RC.slice(0,1);try{localStorage.setItem("qy_rec",JSON.stringify(RC))}catch(e2){}}tbR()};var bl=new Blob(ch,{type:mr.mimeType||"audio/webm"});window.qyMyRec&&qyMyRec(bl);f.readAsDataURL(bl);tbR()};
 mr.start();recOn=true;tbR();setTimeout(function(){mr&&mr.state=="recording"&&mr.stop()},8000)}).catch(function(e){toast(L("无法录音：|Cannot record: |녹음 실패: ")+e.message)})}
 /* —— 测评报告：家长版 / 治疗师版 / 薄弱项 / 口型分析 / 个性化处方 —— */
 var _sub=$("sub").onclick;$("sub").onclick=function(){_sub();D.qa=AQ.map(function(q,i){return+window["_q"+i]||0});save();if($("rp").dataset.on)rpR()};
@@ -596,7 +601,8 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)guar
 /* 放宽评分：容差×1.7；“呼”以气流声或圆小嘴唇为准 */
 window.easeS=function(s0,er){var v=LV[cur],s=Math.round(100*(1-er/(D.tol*1.7)));
 if(ml<.02&&v.k!="oral")s=Math.round(s*.85);
-if(v.tp=="blow"){var air=ml>.012;if(air&&m.o<.22&&m.w<.45)s=Math.max(s,92);else if(air)s=Math.max(s,75);else if(m.o<.16&&m.w<.42)s=Math.max(s,62)}
+if(v.tp=="blow"){var air=ml>.012,rd=m.o>.025&&m.o<.16&&m.w<.33;if(air&&rd)s=Math.max(s,90);else s=Math.min(s,air?55:40)}
+if(v.tp=="cheek"){var pf=window.qyPF?window.qyPF.pf:0;s=Math.min(s,Math.round(pf*85));if(m.o>.05)s=Math.min(s,30)}
 return Math.max(0,Math.min(100,s))};
 })();
 </script>
@@ -682,7 +688,7 @@ window.popOK=function(){
   window.qyHold=true;
   var n=LP.nextP(),
   h="<div class=pb><div style='font-size:34px'>🎉</div><h3 style='margin:6px 0;color:#0a9a96'>"+L("达标啦！|Target reached!|달성했어요!")+"</h3>";
-  if(!D.fo)speak(L("达标啦|Target reached|목표 달성"),{rate:.85});
+  if(!D.fo)speak(n!=null?L("达标啦！是否进入下一关？|Target reached! Go to the next level?|달성했어요! 다음 단계로 갈까요?"):L("达标啦！已是最后一关。|Target reached! This is the last level.|달성했어요! 마지막 단계예요."),{rate:.85});
   if(n!=null)h+="<p>"+L("是否进入下一关？|Go to the next level?|다음 단계로 갈까요?")+"<br><small>"+L(LV[n].n)+"</small></p><button class='btn tf' data-p=y>"+L("进入下一关|Next level|다음 단계로")+"</button><button class='btn gh' data-p=n>"+L("再练习一次|Practice again|한 번 더 연습")+"</button>";
   else h+="<p>"+L("已是最后一关。|This is the last level.|마지막 단계예요.")+"</p><button class='btn tf' data-p=n>"+L("再练习一次|Practice again|한 번 더 연습")+"</button>";
   $("pop").innerHTML=h+"</div>";$("pop").style.display="flex"
@@ -722,6 +728,61 @@ pick=function(i){
   _pk2(i);
   if(wasNext&&cur===i)autoCam()
 };
+})();
+</script>
+<script>
+/* ===== 新增：鼓腮检测 / 录音接入「我的录音·对比播放」 ===== */
+(function(){
+var LP=window.LP;
+/* —— 鼓腮：脸颊轮廓宽度 ÷ 双眼距，与「放松闭嘴」基线比较 —— */
+window.qyPF={e:null,b:null,cn:0,pf:0,r:0,fr:0};
+window.qyPuffCalc=function(p,d,fw){
+  var S=window.qyPF,ied=d(33,263)||1,
+  cw=(d(58,288)+d(172,397)+d(205,425))/3/ied,
+  yaw=(d(1,234)-d(1,454))/(fw||1);
+  if(Math.abs(yaw)>.2){S.pf=0;S.fr=1;return}
+  S.fr=0;
+  S.e=S.e==null?cw:S.e*.6+cw*.4;
+  if(m.o<.035){S.cn++;S.b=S.b==null?S.e:Math.min(S.b*1.00005,S.e)}
+  if(S.b==null||S.cn<20){S.pf=0;return}
+  S.r=S.e/S.b-1;
+  S.pf=m.o<.05?Math.max(0,Math.min(1,(S.r-.015)/.03)):0
+};
+window.qyHint=function(){
+  if(LV[cur].tp!="cheek"||demoing||sm>=60)return;
+  var S=window.qyPF,h;
+  if(S.fr)h=L("请正对镜头|Face the camera|정면을 봐 주세요");
+  else if(S.cn<20)h=L("先放松闭嘴 1 秒，再用力鼓腮|Relax with lips closed for 1 s, then puff|입을 다물고 1초 쉰 뒤 볼을 부풀려요");
+  else if(m.o>.05)h=L("先把嘴巴闭紧|Close your lips first|입을 먼저 꼭 다물어요");
+  else h=L("把空气鼓在两腮，再鼓大一点|Puff air into both cheeks, bigger|양 볼에 바람을 더 크게 넣어요");
+  $("hint").innerHTML="<b>"+h+"</b>"
+};
+
+/* —— 我的录音：工具栏录音 / 练习时自动录音，都能用于「我的录音」「对比播放」 —— */
+var q=null,oa=LP.aud,seen=oa(),arec=null,astart=0,aLv=-1,aLen=D.s.length;
+LP.aud=function(){var o=oa();if(o!==seen){seen=o;if(o)q=null}return q&&q.l===cur?q.u:o};
+function setQ(bl,l){if(!bl||!bl.size)return;q={u:URL.createObjectURL(bl),l:l}}
+window.qyMyRec=function(bl){setQ(bl,cur);refresh()};
+function stopA(){if(arec&&arec.state=="recording"){try{arec.stop()}catch(e){}}}
+function startA(){
+  var s=$("v").srcObject;
+  if(!s||!window.MediaRecorder||!s.getAudioTracks||!s.getAudioTracks().length)return;
+  try{
+    var ch=[],l=cur,r=new MediaRecorder(new MediaStream(s.getAudioTracks()));
+    r.ondataavailable=function(e){e.data&&e.data.size&&ch.push(e.data)};
+    r.onstop=function(){if(arec===r)arec=null;if(ch.length){setQ(new Blob(ch,{type:r.mimeType||"audio/webm"}),l);refresh()}};
+    r.start();arec=r;astart=Date.now();aLv=l
+  }catch(e){}
+}
+setInterval(function(){
+  var bz=window.qyHold||demoing||!run;
+  if(arec){
+    if(bz||aLv!==cur||D.s.length!==aLen||Date.now()-astart>45000){aLen=D.s.length;stopA()}
+    return
+  }
+  aLen=D.s.length;
+  if(!bz&&cnt>0)startA()
+},700);
 })();
 </script>
 </body></html>
